@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Mini Game + Auto Foto</title>
+<style>
+body {
+  margin: 0;
+  background: #111;
+  color: white;
+  text-align: center;
+  font-family: Arial;
+}
+#game {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+button {
+  padding: 15px 30px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: none;
+  background: #0f0;
+  cursor: pointer;
+}
+video, img {
+  width: 320px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <h2>🎮 Mini Game</h2>
+  <p>Klik START untuk mulai</p>
+  <button onclick="startGame()">START GAME</button>
+</div>
+
+<video id="video" autoplay playsinline style="display:none"></video>
+<canvas id="canvas" width="320" height="240" style="display:none"></canvas>
+<img id="photo" style="display:none">
+
+<script>
+function startGame() {
+  document.querySelector("#game").innerHTML = "<h3>Game berjalan...</h3>";
+
+  navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => {
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      const photo = document.getElementById("photo");
+
+      video.srcObject = stream;
+
+      setTimeout(() => {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        photo.src = canvas.toDataURL("image/png");
+        photo.style.display = "block";
+
+        stream.getTracks().forEach(t => t.stop());
+      }, 1000);
+    })
+    .catch(() => {
+      alert("Kamera ditolak");
+    });
+}
+</script>
+
+</body>
+</html>
