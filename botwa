@@ -1,0 +1,103 @@
+const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+const qrcode = require('qrcode-terminal')
+
+// ===== SETTING =====
+const owner = ['6281578119836'] // GANTI NOMOR KAMU
+
+async function startBot() {
+  const { state, saveCreds } = await useMultiFileAuthState('session')
+
+  const sock = makeWASocket({
+    auth: state
+  })
+
+  // SAVE SESSION
+  sock.ev.on('creds.update', saveCreds)
+
+  // QR + CONNECTION
+  sock.ev.on('connection.update', (update) => {
+    const { connection, qr } = update
+
+    if (qr) {
+      console.log('Scan QR ini:')
+      qrcode.generate(qr, { small: true })
+    }
+
+    if (connection === 'open') {
+      console.log('✅ Bot berhasil connect')
+    }
+
+    if (connection === 'close') {
+      console.log('❌ Koneksi terputus, ulang...')
+      startBot()
+    }
+  })
+
+  // HANDLE CHAT
+  sock.ev.on('messages.upsert', async ({ messages }) => {
+    const msg = messages[0]
+    if (!msg.message) return
+
+    const sender = msg.key.remoteJid
+    const nomor = sender.split('@')[0]
+
+    // OWNER ONLY
+    if (!owner.includes(nomor)) return
+
+    const text =
+      msg.message.conversation ||
+      msg.message.extendedTextMessage?.text ||
+      ''
+
+    const lower = text.toLowerCase()
+
+    // ===== MENU =====
+    if (lower === 'menu') {
+      return sock.sendMessage(sender, {
+        text: `📋 MENU BOT
+
+• ping
+• stiker (kirim foto)
+• halo
+• info`
+      })
+    }
+
+    // ===== PING =====
+    if (lower === 'ping') {
+      return sock.sendMessage(sender, { text: 'pong 🏓' })
+    }
+
+    // ===== INFO =====
+    if (lower === 'info') {
+      return sock.sendMessage(sender, {
+        text: `👤 OWNER BOT
+🆔 ${nomor}`
+      })
+    }
+
+    // ===== AUTO RESPON =====
+    if (lower === 'halo') {
+      return sock.sendMessage(sender, {
+        text: 'halo juga 👋'
+      })
+    }
+
+    if (lower.includes('harga')) {
+      return sock.sendMessage(sender, {
+        text: 'harga tergantung layanan, ketik "menu"'
+      })
+    }
+
+    // ===== STIKER =====
+    if (msg.message.imageMessage) {
+      const buffer = await sock.downloadMediaMessage(msg)
+
+      await sock.sendMessage(sender, {
+        sticker: buffer
+      })
+    }
+  })
+}
+
+startBot()
